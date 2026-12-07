@@ -4,7 +4,7 @@ ARG EXPORTER_VERSION=v0.20.1
 
 FROM quay.io/prometheuscommunity/postgres-exporter:${EXPORTER_VERSION} AS source
 
-FROM alpine:3.24 AS prometheus-postgres-exporter
+FROM alpine:3.25 AS prometheus-postgres-exporter
 
 COPY --from=source /bin/postgres_exporter /
 
