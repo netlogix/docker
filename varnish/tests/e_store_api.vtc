@@ -1,0 +1,54 @@
+varnishtest "Store-API GET responses are cached per sw-cache-hash, independent of sw-context-token"
+
+server s1 -listen 127.0.0.2:80 {
+	# anonymous client: no hash
+	rxreq
+	expect req.url == "/store-api/product-listing/c1"
+	expect req.http.sw-cache-hash == <undef>
+	txresp -hdr "Cache-Control: public, s-maxage=60" -hdr "Vary: sw-cache-hash" -body "anonymous"
+	# browser with a hash cookie (e.g. logged in): header mirrored from the cookie
+	rxreq
+	expect req.http.sw-cache-hash == "abc"
+	txresp -hdr "Cache-Control: public, s-maxage=60" -hdr "Vary: sw-cache-hash" -body "abc"
+	# headless client sending the hash as header only
+	rxreq
+	expect req.http.sw-cache-hash == "xyz"
+	txresp -hdr "Cache-Control: public, s-maxage=60" -hdr "Vary: sw-cache-hash" -body "xyz"
+} -start
+
+varnish v1 -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /store-api/product-listing/c1
+	rxresp
+	expect resp.body == "anonymous"
+
+	# anonymous client with the context token it got from the first response: cache hit
+	txreq -url /store-api/product-listing/c1 -hdr "sw-context-token: tok1"
+	rxresp
+	expect resp.body == "anonymous"
+
+	txreq -url /store-api/product-listing/c1 -hdr "sw-context-token: tok2" -hdr "Cookie: sw-cache-hash=abc"
+	rxresp
+	expect resp.body == "abc"
+
+	txreq -url /store-api/product-listing/c1 -hdr "sw-context-token: tok3" -hdr "sw-cache-hash: xyz"
+	rxresp
+	expect resp.body == "xyz"
+
+	# each hash keeps its own object, cookie and header variants hit the same one
+	txreq -url /store-api/product-listing/c1 -hdr "sw-cache-hash: abc"
+	rxresp
+	expect resp.body == "abc"
+	txreq -url /store-api/product-listing/c1 -hdr "Cookie: sw-cache-hash=xyz"
+	rxresp
+	expect resp.body == "xyz"
+	txreq -url /store-api/product-listing/c1 -hdr "sw-context-token: tok4"
+	rxresp
+	expect resp.body == "anonymous"
+} -run
+
+server s1 -wait
+varnish v1 -expect MAIN.cache_hit == 4

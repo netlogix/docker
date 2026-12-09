@@ -83,18 +83,21 @@ sub vcl_recv {
     cookie.parse(req.http.cookie);
 
     set req.http.cache-hash = cookie.get("sw-cache-hash");
+    # Shopware varies cacheable responses (storefront and Store-API) on the sw-cache-hash header.
+    # Browsers send the hash as cookie, headless clients often as header only: use whichever is
+    # there for the cache key and pass it to Shopware as header. No hash at all is the default
+    # context (not logged in, empty cart, default currency), the sw-context-token doesn't matter.
+    if (req.http.cache-hash == "" && req.http.sw-cache-hash) {
+        set req.http.cache-hash = req.http.sw-cache-hash;
+    } elseif (req.http.cache-hash != "" && !req.http.sw-cache-hash) {
+        set req.http.sw-cache-hash = req.http.cache-hash;
+    }
     set req.http.currency = cookie.get("sw-currency");
     set req.http.states = cookie.get("sw-states");
 
     # Shopware no longer sets sw-states with CACHE_REWORK (default since 6.8), but a filled cart always sets sw-cache-hash
     if (req.url ~ "/widgets/checkout/info(\?|$)" && !req.http.states ~ "cart-filled" && req.http.cache-hash == "") {
         return (synth(204, ""));
-    }
-
-    # A Store-API client with a context token but without its context hash may be logged in.
-    # Shopware only detects the hash mismatch on the backend, a cache hit would skip that check.
-    if (req.url ~ "^/store-api/" && req.http.sw-context-token && !req.http.sw-cache-hash && req.http.cache-hash == "") {
-        return (pass);
     }
 
     include "includes/cache_hitrate_booster.vcl";
