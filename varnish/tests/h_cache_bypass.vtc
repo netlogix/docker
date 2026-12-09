@@ -1,0 +1,40 @@
+varnishtest "sw-dynamic-cache-bypass keeps the graced object and creates no long hit-for-miss"
+
+server s1 -listen 127.0.0.2:80 {
+	rxreq
+	txresp -hdr "Cache-Control: public, s-maxage=1" -hdr "Vary: sw-cache-hash" -body "guest"
+	# background fetch for a client whose context Shopware won't cache
+	rxreq
+	txresp -hdr "Cache-Control: no-cache, private" -hdr "sw-dynamic-cache-bypass: 1" -body "customer"
+	# abandon closes the backend connection
+	accept
+	rxreq
+	txresp -hdr "Cache-Control: public, s-maxage=60" -hdr "Vary: sw-cache-hash" -body "guest fresh"
+} -start
+
+varnish v1 -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /store-api/product-listing/c1
+	rxresp
+	expect resp.body == "guest"
+	delay 1.5
+	# expired, in grace: stale delivered, the background fetch is a bypass
+	txreq -url /store-api/product-listing/c1 -hdr "sw-context-token: customer"
+	rxresp
+	expect resp.body == "guest"
+} -run
+
+varnish v1 -expect MAIN.fetch_length == 2
+
+client c2 {
+	# still the graced guest object, no hit-for-miss; its background fetch refreshes it
+	txreq -url /store-api/product-listing/c1
+	rxresp
+	expect resp.body == "guest"
+} -run
+
+server s1 -wait
+varnish v1 -expect MAIN.cache_hitmiss == 0

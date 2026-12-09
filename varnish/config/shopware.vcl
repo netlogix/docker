@@ -85,12 +85,16 @@ sub vcl_recv {
     set req.http.cache-hash = cookie.get("sw-cache-hash");
     # Shopware varies cacheable responses (storefront and Store-API) on the sw-cache-hash header.
     # Browsers send the hash as cookie, headless clients often as header only: use whichever is
-    # there for the cache key and pass it to Shopware as header. No hash at all is the default
-    # context (not logged in, empty cart, default currency), the sw-context-token doesn't matter.
-    if (req.http.cache-hash == "" && req.http.sw-cache-hash) {
+    # there for the cache key and pass it to Shopware as header. Like Shopware, the header wins
+    # over the cookie. No hash at all is the default context (not logged in, empty cart,
+    # default currency), the sw-context-token doesn't matter.
+    if (req.http.sw-cache-hash ~ ".") {
         set req.http.cache-hash = req.http.sw-cache-hash;
-    } elseif (req.http.cache-hash != "" && !req.http.sw-cache-hash) {
+    } elseif (req.http.cache-hash != "") {
         set req.http.sw-cache-hash = req.http.cache-hash;
+    } else {
+        # an empty header would make Shopware compare "" and never cache the response
+        unset req.http.sw-cache-hash;
     }
     set req.http.currency = cookie.get("sw-currency");
     set req.http.states = cookie.get("sw-states");
@@ -125,6 +129,13 @@ sub vcl_hash {
         hash_data("+context=" + req.http.cache-hash);
     } elseif (req.http.currency != "") {
         hash_data("+currency=" + req.http.currency);
+    }
+
+    # Store-API output also depends on these request headers, Shopware doesn't Vary on all of them
+    if (req.url ~ "^/store-api/") {
+        hash_data("+seo-urls=" + req.http.sw-include-seo-urls);
+        hash_data("+length-unit=" + req.http.sw-measurement-length-unit);
+        hash_data("+weight-unit=" + req.http.sw-measurement-weight-unit);
     }
 
     include "includes/hash.vcl";
@@ -204,6 +215,24 @@ sub vcl_backend_response {
             unset beresp.http.sw-context-token;
         }
         return (deliver);
+    }
+
+    # Shopware won't cache this response for the client's context (e.g. a token without its
+    # cache hash). Keep a graced object for everyone else, and don't let the builtin turn it
+    # into a 120s hit-for-miss that bypasses grace and request coalescing.
+    if (beresp.http.sw-dynamic-cache-bypass) {
+        if (bereq.is_bgfetch) {
+            return (abandon);
+        }
+        set beresp.ttl = 1s;
+        set beresp.grace = 0s;
+        set beresp.uncacheable = true;
+        return (deliver);
+    }
+
+    # Store-API echoes the requesting client's context token, never share it from the cache
+    if (bereq.url ~ "^/store-api/" && beresp.ttl > 0s && !beresp.uncacheable) {
+        unset beresp.http.sw-context-token;
     }
 
     if (beresp.ttl > 0s && (bereq.method == "GET" || bereq.method == "HEAD")) {
