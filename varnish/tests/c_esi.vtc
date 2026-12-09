@@ -1,0 +1,44 @@
+varnishtest "(c): 4xx/5xx ESI fragment is not stitched into the page"
+
+server s1 -listen 127.0.0.2:80 {
+	rxreq
+	expect req.url == "/page"
+	txresp -hdr {Surrogate-Control: content="ESI/1.0"} -hdr "Cache-Control: public, s-maxage=60" -body {<html><esi:include src="/frag"/>BODY</html>}
+	rxreq
+	expect req.url == "/frag"
+	txresp -status 503 -body "maximum request handling time exceeded"
+	rxreq
+	expect req.url == "/frag"
+	txresp -hdr "Cache-Control: public, s-maxage=60" -body "HEADER"
+	rxreq
+	expect req.url == "/page404"
+	txresp -hdr {Surrogate-Control: content="ESI/1.0"} -hdr "Cache-Control: public, s-maxage=60" -body {<html><esi:include src="/gone"/>BODY</html>}
+	rxreq
+	expect req.url == "/gone"
+	txresp -status 404 -body "<html>Shopware 404 page</html>"
+} -start
+
+varnish v1 -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /page
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "<html>BODY</html>"
+	delay 1.5
+	# parent comes from cache, fragment is fetched again and works now
+	txreq -url /page
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "<html>HEADERBODY</html>"
+
+	# 4xx fragments (e.g. a removed CMS block) are dropped as well
+	txreq -url /page404
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "<html>BODY</html>"
+} -run
+
+server s1 -wait

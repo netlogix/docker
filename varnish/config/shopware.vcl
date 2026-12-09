@@ -166,9 +166,19 @@ sub vcl_backend_response {
     # how long stale objects may be served while re-validation happens
     set beresp.grace = 24h;
 
-    # keep delivering the graced object instead of replacing it with a backend error
-    if (beresp.status >= 500 && bereq.is_bgfetch) {
-        return (abandon);
+    if (beresp.status >= 500) {
+        # keep delivering the graced object instead of replacing it with a backend error
+        if (bereq.is_bgfetch) {
+            return (abandon);
+        }
+        # Cache the error for 1s: requests waiting on this fetch get it instead
+        # of each fetching again. Builtin VCL would make it a 120s hit-for-miss
+        # without request coalescing. No grace, so the error is never served
+        # stale and the next fetch is a normal miss.
+        set beresp.ttl = 1s;
+        set beresp.grace = 0s;
+        unset beresp.http.Set-Cookie;
+        return (deliver);
     }
 
     include "includes/backend_response_pre_cookie_unset.vcl";
@@ -191,6 +201,13 @@ sub vcl_backend_response {
 }
 
 sub vcl_deliver {
+    # Varnish stitches failed ESI fragments into the page as they are
+    # (feature esi_include_onerror is off), so drop their body instead.
+    # Keep the condition in sync with vcl_synth.
+    if (req.esi_level > 0 && resp.status >= 400) {
+        return (synth(resp.status));
+    }
+
     include "includes/deliver.vcl";
 
     ## we don't want the client to cache
@@ -215,4 +232,13 @@ sub vcl_deliver {
 
     # Remove xkey header to prevent 502 nginx error because of too big header
     unset resp.http.xkey;
+}
+
+sub vcl_synth {
+    # empty body for the failed ESI fragments from vcl_deliver, the builtin
+    # would stitch its error HTML into the page
+    if (req.esi_level > 0 && resp.status >= 400) {
+        set resp.body = "";
+        return (deliver);
+    }
 }

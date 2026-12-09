@@ -1,0 +1,50 @@
+varnishtest "(b): foreground 5xx is delivered without a long hit-for-miss"
+
+server s1 -listen 127.0.0.2:80 {
+	rxreq
+	expect req.url == "/fg"
+	txresp -status 503 -body "maximum request handling time exceeded"
+	rxreq
+	expect req.url == "/fg"
+	txresp -hdr "Cache-Control: public, s-maxage=60" -body "ok"
+	# builtin VCL would turn this into a 120s hit-for-miss as well
+	rxreq
+	expect req.url == "/priv"
+	txresp -status 500 -hdr "Cache-Control: no-cache, private" -hdr "Set-Cookie: a=b" -body "error"
+	rxreq
+	expect req.url == "/priv"
+	txresp -hdr "Cache-Control: public, s-maxage=60" -body "ok"
+} -start
+
+varnish v1 -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /fg
+	rxresp
+	expect resp.status == 503
+	expect resp.body == "maximum request handling time exceeded"
+	delay 1.5
+	txreq -url /fg
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "ok"
+	txreq -url /fg
+	rxresp
+	expect resp.body == "ok"
+
+	txreq -url /priv
+	rxresp
+	expect resp.status == 500
+	delay 1.5
+	txreq -url /priv
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "ok"
+} -run
+
+server s1 -wait
+# the requests after the 5xx were plain (coalescing) misses, not hit-for-miss
+varnish v1 -expect MAIN.cache_hitmiss == 0
+varnish v1 -expect MAIN.cache_hit == 1
