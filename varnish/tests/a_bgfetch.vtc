@@ -26,13 +26,17 @@ client c1 {
 	txreq -url /stale
 	rxresp
 	expect resp.body == "good"
-	delay 0.5
+} -run
+
+# wait until the background fetch has finished instead of a fixed delay
+varnish v1 -expect MAIN.fetch_length == 2
+
+client c2 {
 	# stale object must have survived the 503
 	txreq -url /stale
 	rxresp
 	expect resp.status == 200
 	expect resp.body == "good"
-	delay 0.5
 } -run
 
 server s1 -wait

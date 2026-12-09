@@ -166,19 +166,9 @@ sub vcl_backend_response {
     # how long stale objects may be served while re-validation happens
     set beresp.grace = 24h;
 
-    if (beresp.status >= 500) {
-        # keep delivering the graced object instead of replacing it with a backend error
-        if (bereq.is_bgfetch) {
-            return (abandon);
-        }
-        # Cache the error for 1s: requests waiting on this fetch get it instead
-        # of each fetching again. Builtin VCL would make it a 120s hit-for-miss
-        # without request coalescing. No grace, so the error is never served
-        # stale and the next fetch is a normal miss.
-        set beresp.ttl = 1s;
-        set beresp.grace = 0s;
-        unset beresp.http.Set-Cookie;
-        return (deliver);
+    # keep delivering the graced object instead of replacing it with a backend error
+    if (beresp.status >= 500 && bereq.is_bgfetch) {
+        return (abandon);
     }
 
     include "includes/backend_response_pre_cookie_unset.vcl";
@@ -193,6 +183,20 @@ sub vcl_backend_response {
 
     if (bereq.url ~ "\.js$" || beresp.http.content-type ~ "text") {
         set beresp.do_gzip = true;
+    }
+
+    if (beresp.status >= 500) {
+        # Cache the error for 1s: requests waiting on this fetch get it instead
+        # of each fetching again. Builtin VCL would make it a 120s hit-for-miss
+        # without request coalescing. No grace, so the error is never served
+        # stale and the next fetch is a normal miss. Passed requests (POST,
+        # checkout, ...) are never cached and keep their Set-Cookie.
+        if (!bereq.uncacheable) {
+            set beresp.ttl = 1s;
+            set beresp.grace = 0s;
+            unset beresp.http.Set-Cookie;
+        }
+        return (deliver);
     }
 
     if (beresp.ttl > 0s && (bereq.method == "GET" || bereq.method == "HEAD")) {
@@ -241,4 +245,6 @@ sub vcl_synth {
         set resp.body = "";
         return (deliver);
     }
+
+    include "includes/synth.vcl";
 }

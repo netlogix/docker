@@ -3,7 +3,7 @@ varnishtest "(c): 4xx/5xx ESI fragment is not stitched into the page"
 server s1 -listen 127.0.0.2:80 {
 	rxreq
 	expect req.url == "/page"
-	txresp -hdr {Surrogate-Control: content="ESI/1.0"} -hdr "Cache-Control: public, s-maxage=60" -body {<html><esi:include src="/frag"/>BODY</html>}
+	txresp -hdr {Surrogate-Control: content="ESI/1.0"} -hdr "Cache-Control: public, s-maxage=60" -hdr "Content-Type: text/html" -body {<html><esi:include src="/frag"/>BODY</html>}
 	rxreq
 	expect req.url == "/frag"
 	txresp -status 503 -body "maximum request handling time exceeded"
@@ -12,7 +12,7 @@ server s1 -listen 127.0.0.2:80 {
 	txresp -hdr "Cache-Control: public, s-maxage=60" -body "HEADER"
 	rxreq
 	expect req.url == "/page404"
-	txresp -hdr {Surrogate-Control: content="ESI/1.0"} -hdr "Cache-Control: public, s-maxage=60" -body {<html><esi:include src="/gone"/>BODY</html>}
+	txresp -hdr {Surrogate-Control: content="ESI/1.0"} -hdr "Cache-Control: public, s-maxage=60" -hdr "Content-Type: text/html" -body {<html><esi:include src="/gone"/>BODY</html>}
 	rxreq
 	expect req.url == "/gone"
 	txresp -status 404 -body "<html>Shopware 404 page</html>"

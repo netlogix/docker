@@ -14,6 +14,20 @@ server s1 -listen 127.0.0.2:80 {
 	rxreq
 	expect req.url == "/priv"
 	txresp -hdr "Cache-Control: public, s-maxage=60" -body "ok"
+	# passed request (POST): not cached, Set-Cookie is kept (e.g. a session migrated before the error)
+	rxreq
+	expect req.method == "POST"
+	txresp -status 500 -hdr "Set-Cookie: session=new" -body "error"
+	rxreq
+	expect req.method == "POST"
+	txresp -status 500 -body "error again"
+	# 5xx error page with ESI includes is still ESI-processed
+	rxreq
+	expect req.url == "/esi500"
+	txresp -status 500 -hdr {Surrogate-Control: content="ESI/1.0"} -hdr "Content-Type: text/html" -hdr "X-Powered-By: PHP" -body {<html><esi:include src="/header"/>ERROR</html>}
+	rxreq
+	expect req.url == "/header"
+	txresp -hdr "Cache-Control: public, s-maxage=60" -hdr "Content-Type: text/html" -body "HEADER"
 } -start
 
 varnish v1 -vcl {
@@ -37,11 +51,28 @@ client c1 {
 	txreq -url /priv
 	rxresp
 	expect resp.status == 500
+	# the cached error must not hand out the cookie to everyone
+	expect resp.http.Set-Cookie == <undef>
 	delay 1.5
 	txreq -url /priv
 	rxresp
 	expect resp.status == 200
 	expect resp.body == "ok"
+
+	txreq -req POST -url /post
+	rxresp
+	expect resp.status == 500
+	expect resp.http.Set-Cookie == "session=new"
+	txreq -req POST -url /post
+	rxresp
+	expect resp.body == "error again"
+
+	txreq -url /esi500
+	rxresp
+	expect resp.status == 500
+	expect resp.body == "<html>HEADERERROR</html>"
+	expect resp.http.Surrogate-Control == <undef>
+	expect resp.http.X-Powered-By == <undef>
 } -run
 
 server s1 -wait
