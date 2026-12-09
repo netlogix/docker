@@ -195,6 +195,8 @@ sub vcl_backend_response {
             set beresp.ttl = 1s;
             set beresp.grace = 0s;
             unset beresp.http.Set-Cookie;
+            # Store-API echoes the client's context token, also on errors
+            unset beresp.http.sw-context-token;
         }
         return (deliver);
     }

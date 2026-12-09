@@ -1,0 +1,40 @@
+varnishtest "(f): a backend fetch failure is shared with waiting requests"
+
+# Varnish's builtin vcl_backend_error already does this (the ttl 0 error object
+# goes to the waiting list), so shopware.vcl has no vcl_backend_error. This test
+# guards that behaviour on Varnish upgrades.
+
+# every backend request hangs 2s and is then closed without a response,
+# like an overloaded backend running into first_byte_timeout
+server s0 -listen 127.0.0.2:80 {
+	rxreq
+	delay 2
+} -dispatch
+
+varnish v1 -arg "-p first_byte_timeout=1" -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /down
+	rxresp
+	expect resp.status == 503
+} -start
+delay 0.2
+client c2 -connect ${v1_sock} {
+	txreq -url /down
+	rxresp
+	expect resp.status == 503
+} -start
+client c3 -connect ${v1_sock} {
+	txreq -url /down
+	rxresp
+	expect resp.status == 503
+} -start
+
+client c1 -wait
+client c2 -wait
+client c3 -wait
+
+# c2 and c3 waited behind c1's failed fetch and got its error
+varnish v1 -expect MAIN.backend_req == 1

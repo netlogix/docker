@@ -10,7 +10,7 @@ server s1 -listen 127.0.0.2:80 {
 	# builtin VCL would turn this into a 120s hit-for-miss as well
 	rxreq
 	expect req.url == "/priv"
-	txresp -status 500 -hdr "Cache-Control: no-cache, private" -hdr "Set-Cookie: a=b" -body "error"
+	txresp -status 500 -hdr "Cache-Control: no-cache, private" -hdr "Set-Cookie: a=b" -hdr "sw-context-token: client-a" -body "error"
 	rxreq
 	expect req.url == "/priv"
 	txresp -hdr "Cache-Control: public, s-maxage=60" -body "ok"
@@ -53,6 +53,7 @@ client c1 {
 	expect resp.status == 500
 	# the cached error must not hand out the cookie to everyone
 	expect resp.http.Set-Cookie == <undef>
+	expect resp.http.sw-context-token == <undef>
 	delay 1.5
 	txreq -url /priv
 	rxresp
