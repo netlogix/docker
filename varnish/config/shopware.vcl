@@ -88,6 +88,9 @@ sub vcl_recv {
     # there for the cache key and pass it to Shopware as header. Like Shopware, the header wins
     # over the cookie. No hash at all is the default context (not logged in, empty cart,
     # default currency), the sw-context-token doesn't matter.
+    # Needs Shopware >= 6.7.15.0: older versions set no hash for a guest context changed via
+    # PATCH /store-api/context (language, country, payment/shipping method), so such responses
+    # would be cached as the default context.
     if (req.http.sw-cache-hash ~ ".") {
         set req.http.cache-hash = req.http.sw-cache-hash;
     } elseif (req.http.cache-hash != "") {
