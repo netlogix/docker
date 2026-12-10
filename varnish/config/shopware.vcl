@@ -190,7 +190,9 @@ sub vcl_backend_response {
         # of each fetching again. Builtin VCL would make it a 120s hit-for-miss
         # without request coalescing. No grace, so the error is never served
         # stale and the next fetch is a normal miss. Passed requests (POST,
-        # checkout, ...) are never cached and keep their Set-Cookie.
+        # checkout, ...) are never cached and keep their Set-Cookie. On a
+        # cacheable GET the triggering client loses its Set-Cookie (e.g. a new
+        # session), and every client of that cache key gets the error for 1s.
         if (!bereq.uncacheable) {
             set beresp.ttl = 1s;
             set beresp.grace = 0s;
