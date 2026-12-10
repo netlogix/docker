@@ -1,0 +1,30 @@
+varnishtest "sw-dynamic-cache-bypass on a miss is delivered to the requester only and not cached"
+
+server s1 -listen 127.0.0.2:80 {
+	rxreq
+	txresp -hdr "Cache-Control: no-cache, private" -hdr "sw-dynamic-cache-bypass: 1" -hdr "sw-context-token: customer" -hdr "Set-Cookie: session=customer" -body "customer"
+	rxreq
+	txresp -hdr "Cache-Control: public, s-maxage=60" -hdr "Vary: sw-cache-hash" -body "guest"
+} -start
+
+varnish v1 -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /store-api/product-listing/c1 -hdr "sw-context-token: customer"
+	rxresp
+	expect resp.body == "customer"
+	expect resp.http.sw-context-token == "customer"
+	expect resp.http.Set-Cookie == "session=customer"
+
+	# a 1s hit-for-miss, not the builtin 120s: after it the next client is a plain miss
+	delay 1.5
+	txreq -url /store-api/product-listing/c1
+	rxresp
+	expect resp.body == "guest"
+} -run
+
+server s1 -wait
+varnish v1 -expect MAIN.cache_hitmiss == 0
+varnish v1 -expect MAIN.cache_miss == 2

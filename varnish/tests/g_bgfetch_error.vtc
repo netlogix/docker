@@ -1,0 +1,36 @@
+varnishtest "(g): a failed background fetch keeps the stale object"
+
+# Builtin behaviour as well (see f_backend_error.vtc), guarded on Varnish upgrades.
+
+server s1 -listen 127.0.0.2:80 {
+	rxreq
+	txresp -hdr "Cache-Control: public, s-maxage=1" -body "good"
+	# background fetch: no response before first_byte_timeout
+	rxreq
+	delay 2
+} -start
+
+varnish v1 -arg "-p first_byte_timeout=1" -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /stale
+	rxresp
+	expect resp.body == "good"
+	delay 1.5
+	# expired but in grace: stale delivered, background fetch fails
+	txreq -url /stale
+	rxresp
+	expect resp.body == "good"
+} -run
+
+varnish v1 -expect MAIN.fetch_failed == 1
+
+client c2 {
+	# the stale object must have survived the failed fetch
+	txreq -url /stale
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "good"
+} -run

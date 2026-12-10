@@ -83,18 +83,28 @@ sub vcl_recv {
     cookie.parse(req.http.cookie);
 
     set req.http.cache-hash = cookie.get("sw-cache-hash");
+    # Shopware varies cacheable responses (storefront and Store-API) on the sw-cache-hash header.
+    # Browsers send the hash as cookie, headless clients often as header only: use whichever is
+    # there for the cache key and pass it to Shopware as header. Like Shopware, the header wins
+    # over the cookie. No hash at all is the default context (not logged in, empty cart,
+    # default currency), the sw-context-token doesn't matter.
+    # Needs Shopware >= 6.7.15.0: older versions set no hash for a guest context changed via
+    # PATCH /store-api/context (language, country, payment/shipping method), so such responses
+    # would be cached as the default context.
+    if (req.http.sw-cache-hash ~ ".") {
+        set req.http.cache-hash = req.http.sw-cache-hash;
+    } elseif (req.http.cache-hash != "") {
+        set req.http.sw-cache-hash = req.http.cache-hash;
+    } else {
+        # an empty header would make Shopware compare "" and never cache the response
+        unset req.http.sw-cache-hash;
+    }
     set req.http.currency = cookie.get("sw-currency");
     set req.http.states = cookie.get("sw-states");
 
     # Shopware no longer sets sw-states with CACHE_REWORK (default since 6.8), but a filled cart always sets sw-cache-hash
     if (req.url ~ "/widgets/checkout/info(\?|$)" && !req.http.states ~ "cart-filled" && req.http.cache-hash == "") {
         return (synth(204, ""));
-    }
-
-    # A Store-API client with a context token but without its context hash may be logged in.
-    # Shopware only detects the hash mismatch on the backend, a cache hit would skip that check.
-    if (req.url ~ "^/store-api/" && req.http.sw-context-token && !req.http.sw-cache-hash && req.http.cache-hash == "") {
-        return (pass);
     }
 
     include "includes/cache_hitrate_booster.vcl";
@@ -122,6 +132,15 @@ sub vcl_hash {
         hash_data("+context=" + req.http.cache-hash);
     } elseif (req.http.currency != "") {
         hash_data("+currency=" + req.http.currency);
+    }
+
+    # Store-API output also depends on these request headers, Shopware doesn't Vary on all of them
+    if (req.url ~ "^/store-api/") {
+        hash_data("+seo-urls=" + req.http.sw-include-seo-urls);
+        # "0" drops the total count from listings and searches
+        hash_data("+search-info=" + req.http.sw-include-search-info);
+        hash_data("+length-unit=" + req.http.sw-measurement-length-unit);
+        hash_data("+weight-unit=" + req.http.sw-measurement-weight-unit);
     }
 
     include "includes/hash.vcl";
@@ -185,12 +204,56 @@ sub vcl_backend_response {
         set beresp.do_gzip = true;
     }
 
+    if (beresp.status >= 500) {
+        # Cache the error for 1s: requests waiting on this fetch get it instead
+        # of each fetching again. Builtin VCL would make it a 120s hit-for-miss
+        # without request coalescing. No grace, so the error is never served
+        # stale and the next fetch is a normal miss. Passed requests (POST,
+        # checkout, ...) are never cached and keep their Set-Cookie. On a
+        # cacheable GET the triggering client loses its Set-Cookie (e.g. a new
+        # session), and every client of that cache key gets the error for 1s.
+        if (!bereq.uncacheable) {
+            set beresp.ttl = 1s;
+            set beresp.grace = 0s;
+            unset beresp.http.Set-Cookie;
+            # Store-API echoes the client's context token, also on errors
+            unset beresp.http.sw-context-token;
+        }
+        return (deliver);
+    }
+
+    # Shopware won't cache this response for the client's context (e.g. a token without its
+    # cache hash). Keep a graced object for everyone else, and don't let the builtin turn it
+    # into a 120s hit-for-miss that bypasses grace and request coalescing.
+    if (beresp.http.sw-dynamic-cache-bypass) {
+        if (bereq.is_bgfetch) {
+            return (abandon);
+        }
+        set beresp.ttl = 1s;
+        set beresp.grace = 0s;
+        set beresp.uncacheable = true;
+        return (deliver);
+    }
+
+    # Store-API echoes the requesting client's context token and version id, never share them from the cache
+    if (bereq.url ~ "^/store-api/" && beresp.ttl > 0s && !beresp.uncacheable) {
+        unset beresp.http.sw-context-token;
+        unset beresp.http.sw-version-id;
+    }
+
     if (beresp.ttl > 0s && (bereq.method == "GET" || bereq.method == "HEAD")) {
         unset beresp.http.Set-Cookie;
     }
 }
 
 sub vcl_deliver {
+    # Varnish stitches failed ESI fragments into the page as they are
+    # (feature esi_include_onerror is off), so drop their body instead.
+    # Keep the condition in sync with vcl_synth.
+    if (req.esi_level > 0 && resp.status >= 400) {
+        return (synth(resp.status));
+    }
+
     include "includes/deliver.vcl";
 
     ## we don't want the client to cache
@@ -215,4 +278,15 @@ sub vcl_deliver {
 
     # Remove xkey header to prevent 502 nginx error because of too big header
     unset resp.http.xkey;
+}
+
+sub vcl_synth {
+    # empty body for the failed ESI fragments from vcl_deliver, the builtin
+    # would stitch its error HTML into the page
+    if (req.esi_level > 0 && resp.status >= 400) {
+        set resp.body = "";
+        return (deliver);
+    }
+
+    include "includes/synth.vcl";
 }

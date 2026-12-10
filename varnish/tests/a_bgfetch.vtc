@@ -1,0 +1,43 @@
+varnishtest "(a): 5xx on a background fetch keeps the stale object"
+
+# webserver resolves to 127.0.0.2 (docker run --add-host)
+server s1 -listen 127.0.0.2:80 {
+	rxreq
+	txresp -hdr "Cache-Control: public, s-maxage=1" -body "good"
+	rxreq
+	txresp -status 503 -body "maximum request handling time exceeded"
+	# abandon closes the backend connection without reading the body
+	accept
+	rxreq
+	txresp -status 503 -body "maximum request handling time exceeded"
+} -start
+
+varnish v1 -vcl {
+	include "/etc/varnish/shopware.vcl";
+} -start
+
+client c1 {
+	txreq -url /stale
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "good"
+	delay 1.5
+	# expired but in grace: stale delivered, background fetch gets 503
+	txreq -url /stale
+	rxresp
+	expect resp.body == "good"
+} -run
+
+# wait until the background fetch has finished instead of a fixed delay
+varnish v1 -expect MAIN.fetch_length == 2
+
+client c2 {
+	# stale object must have survived the 503
+	txreq -url /stale
+	rxresp
+	expect resp.status == 200
+	expect resp.body == "good"
+} -run
+
+server s1 -wait
+varnish v1 -expect MAIN.n_object == 1

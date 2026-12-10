@@ -21,8 +21,20 @@ on:
     inputs: {}
 
 jobs:
+  test:
+    name: 'Run varnishtests'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run varnishtests against shopware.vcl
+        run: ./varnish/tests/run.sh
+
   build-docker-image:
     name: 'Build varnish docker image'
+    needs: test
     runs-on: ubuntu-latest
 
     steps:
