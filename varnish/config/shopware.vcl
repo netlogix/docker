@@ -137,6 +137,8 @@ sub vcl_hash {
     # Store-API output also depends on these request headers, Shopware doesn't Vary on all of them
     if (req.url ~ "^/store-api/") {
         hash_data("+seo-urls=" + req.http.sw-include-seo-urls);
+        # "0" drops the total count from listings and searches
+        hash_data("+search-info=" + req.http.sw-include-search-info);
         hash_data("+length-unit=" + req.http.sw-measurement-length-unit);
         hash_data("+weight-unit=" + req.http.sw-measurement-weight-unit);
     }
@@ -233,9 +235,10 @@ sub vcl_backend_response {
         return (deliver);
     }
 
-    # Store-API echoes the requesting client's context token, never share it from the cache
+    # Store-API echoes the requesting client's context token and version id, never share them from the cache
     if (bereq.url ~ "^/store-api/" && beresp.ttl > 0s && !beresp.uncacheable) {
         unset beresp.http.sw-context-token;
+        unset beresp.http.sw-version-id;
     }
 
     if (beresp.ttl > 0s && (bereq.method == "GET" || bereq.method == "HEAD")) {
