@@ -11,8 +11,6 @@ RUN if [ "$ENABLED_MODULES" = "" ]; then \
         exit 1; \
     fi
 
-COPY ./ /modules/
-
 RUN apt-get update \
     && apt-get install -y --no-install-suggests --no-install-recommends \
                 patch make wget git devscripts debhelper dpkg-dev \
@@ -175,9 +173,6 @@ RUN --mount=type=bind,target=/tmp/packages/,source=/tmp/packages/,from=builder \
 
 RUN curl -L https://github.com/a8m/envsubst/releases/download/v1.4.2/envsubst-Linux-x86_64 -o /usr/local/bin/envsubst && chmod +x /usr/local/bin/envsubst
 
-COPY etc /etc/
-COPY docker-entrypoint.d /docker-entrypoint.d
-
 RUN apt-get update && apt-get install -y \
       libcurl4-gnutls-dev \
       libfuzzy-dev \
@@ -190,6 +185,10 @@ COPY --from=modsecurity-builder /usr/local/modsecurity/lib/ /usr/local/modsecuri
 COPY --from=modsecurity-builder /etc/nginx/modules/ngx_http_modsecurity_module.so /etc/nginx/modules/
 COPY --from=modsecurity-builder /etc/modsecurity.d/unicode.mapping /etc/modsecurity.d/unicode.mapping
 COPY --from=crs-downloader /etc/modsecurity.d/owasp-crs/ /etc/modsecurity.d/owasp-crs/
+
+# config last: a config change keeps the cached layers above
+COPY etc /etc/
+COPY docker-entrypoint.d /docker-entrypoint.d
 
 # Test nginx config
 RUN nginx -t
