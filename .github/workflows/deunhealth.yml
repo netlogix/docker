@@ -56,5 +56,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/deunhealth:latest,ghcr.io/netlogix/docker/deunhealth:stable
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=deunhealth
-          cache-to: type=gha,scope=deunhealth,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=deunhealth,mode=max' || '' }}
 

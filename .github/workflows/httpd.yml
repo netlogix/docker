@@ -72,5 +72,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/httpd-${{ matrix.image.name }}:${{ steps.docker.outputs.version }},ghcr.io/netlogix/docker/webserver-${{ matrix.image.name }}:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=httpd-${{ matrix.image.name }}
-          cache-to: type=gha,scope=httpd-${{ matrix.image.name }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=httpd-{0},mode=max', matrix.image.name) || '' }}
 

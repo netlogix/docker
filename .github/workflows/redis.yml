@@ -82,5 +82,5 @@ jobs:
             REDIS_VERSION=${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=redis-${{ matrix.image.name }}-${{ matrix.image.version }}
-          cache-to: type=gha,scope=redis-${{ matrix.image.name }}-${{ matrix.image.version }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=redis-{0}-{1},mode=max', matrix.image.name, matrix.image.version) || '' }}
 

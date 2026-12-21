@@ -60,5 +60,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/tideways-daemon:latest,ghcr.io/netlogix/docker/tideways-daemon:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=tideways-daemon
-          cache-to: type=gha,scope=tideways-daemon,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=tideways-daemon,mode=max' || '' }}
 

@@ -60,7 +60,7 @@ jobs:
           tags: ghcr.io/netlogix/docker/nginx:latest,ghcr.io/netlogix/docker/nginx:${{ steps.docker.outputs.version }},ghcr.io/netlogix/docker/proxy:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=nginx
-          cache-to: type=gha,scope=nginx,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=nginx,mode=max' || '' }}
 
       - name: Build and push (nginx)
         uses: docker/build-push-action@v7
@@ -73,5 +73,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/styleguide:latest,ghcr.io/netlogix/docker/styleguide:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=styleguide
-          cache-to: type=gha,scope=styleguide,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=styleguide,mode=max' || '' }}
 

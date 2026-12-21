@@ -56,5 +56,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/chromium:latest,ghcr.io/netlogix/docker/chromium:stable
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=chromium
-          cache-to: type=gha,scope=chromium,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=chromium,mode=max' || '' }}
 

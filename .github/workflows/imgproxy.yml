@@ -60,5 +60,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/imgproxy:latest,ghcr.io/netlogix/docker/imgproxy:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=imgproxy
-          cache-to: type=gha,scope=imgproxy,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=imgproxy,mode=max' || '' }}
 

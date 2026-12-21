@@ -79,4 +79,4 @@ jobs:
             ${{ env.imageRegistry }}:${{ steps.docker.outputs.major_version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=${{ matrix.image.target }}-${{ steps.docker.outputs.major_version }}
-          cache-to: type=gha,scope=${{ matrix.image.target }}-${{ steps.docker.outputs.major_version }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope={0}-{1},mode=max', matrix.image.target, steps.docker.outputs.major_version) || '' }}

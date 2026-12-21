@@ -70,5 +70,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/postgres:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=postgres-${{ matrix.image.file }}
-          cache-to: type=gha,scope=postgres-${{ matrix.image.file }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=postgres-{0},mode=max', matrix.image.file) || '' }}
 

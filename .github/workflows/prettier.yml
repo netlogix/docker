@@ -56,5 +56,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/prettier:latest,ghcr.io/netlogix/docker/prettier:stable
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=prettier
-          cache-to: type=gha,scope=prettier,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=prettier,mode=max' || '' }}
 

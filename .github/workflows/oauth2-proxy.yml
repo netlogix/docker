@@ -60,4 +60,4 @@ jobs:
           tags: ghcr.io/netlogix/docker/oauth2-proxy:latest,ghcr.io/netlogix/docker/oauth2-proxy:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=oauth2-proxy
-          cache-to: type=gha,scope=oauth2-proxy,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=oauth2-proxy,mode=max' || '' }}

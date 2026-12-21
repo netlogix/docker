@@ -60,5 +60,5 @@ jobs:
           tags: ghcr.io/netlogix/docker/rabbitmq:latest,ghcr.io/netlogix/docker/rabbitmq:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=rabbitmq
-          cache-to: type=gha,scope=rabbitmq,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=rabbitmq,mode=max' || '' }}
 
