@@ -112,7 +112,7 @@ jobs:
           tags: ghcr.io/netlogix/docker/php-fpm:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=php-${{ matrix.image.version }}
-          cache-to: type=gha,scope=php-${{ matrix.image.version }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=php-{0},mode=max', matrix.image.version) || '' }}
 
       - name: Build and push (php-cli)
         uses: docker/build-push-action@v7
@@ -205,4 +205,4 @@ jobs:
             type=gha,scope=php-dev-${{ matrix.image.version }}
           # dev scope of its own: every cache-to replaces its scope's index, so the prod export
           # of the first step must not drop the dev stages
-          cache-to: type=gha,scope=php-dev-${{ matrix.image.version }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=php-dev-{0},mode=max', matrix.image.version) || '' }}
