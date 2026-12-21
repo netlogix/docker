@@ -26,7 +26,7 @@ on:
 
 jobs:
   build-docker-image:
-    name: 'Build frankenphp-${{ matrix.image.version }} docker image'
+    name: 'Build frankenphp-${{ matrix.image.version }} docker images'
     runs-on: ubuntu-latest
 
     strategy:
@@ -69,7 +69,6 @@ jobs:
         uses: docker/build-push-action@v7
         timeout-minutes: 120
         with:
-          builder: ${{ steps.buildx.outputs.name }}
           context: ./php
           target: frankenphp
           file: ./php/${{ matrix.image.file || 'Dockerfile' }}
@@ -77,14 +76,14 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/frankenphp:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-frankenphp
-          cache-to: type=gha, scope=${{ github.workflow }}-frankenphp, mode=max
+          cache-from: type=gha,scope=frankenphp-${{ matrix.image.version }}
+          cache-to: type=gha,scope=frankenphp-${{ matrix.image.version }},mode=max
 
       - name: Build and push (frankenphp-cli)
         uses: docker/build-push-action@v7
+        if: ${{ !cancelled() }}
         timeout-minutes: 120
         with:
-          builder: ${{ steps.buildx.outputs.name }}
           context: ./php
           target: frankenphp-cli
           file: ./php/${{ matrix.image.file || 'Dockerfile' }}
@@ -92,14 +91,13 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/frankenphp-cli:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-frankenphp
-          cache-to: type=gha, scope=${{ github.workflow }}-frankenphp, mode=max
+          cache-from: type=gha,scope=frankenphp-${{ matrix.image.version }}
 
       - name: Build and push (frankenphp-cron)
         uses: docker/build-push-action@v7
+        if: ${{ !cancelled() }}
         timeout-minutes: 120
         with:
-          builder: ${{ steps.buildx.outputs.name }}
           context: ./php
           target: frankenphp-cron
           file: ./php/${{ matrix.image.file || 'Dockerfile' }}
@@ -107,54 +105,13 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/frankenphp-cron:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-frankenphp
-          cache-to: type=gha, scope=${{ github.workflow }}-frankenphp, mode=max
-
-  build-docker-dev-image:
-    name: 'Build frankenphp-${{ matrix.image.version }}-dev docker image'
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      max-parallel: 10
-      matrix:
-        image:
-        - version: 8.3
-          file: frankenphp.Dockerfile
-          build-args: |
-            PHP_VERSION=8.3
-        - version: 8.4
-          file: frankenphp.Dockerfile
-          build-args: |
-            PHP_VERSION=8.4
-        - version: 8.5
-          file: frankenphp.Dockerfile
-          build-args: |
-            PHP_VERSION=8.5
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup QEMU
-        uses: docker/setup-qemu-action@v4
-
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Login to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          cache-from: type=gha,scope=frankenphp-${{ matrix.image.version }}
 
       - name: Build and push (frankenphp-dev)
         uses: docker/build-push-action@v7
+        if: ${{ !cancelled() }}
         timeout-minutes: 120
         with:
-          builder: ${{ steps.buildx.outputs.name }}
           context: ./php
           target: frankenphp-dev
           file: ./php/${{ matrix.image.file || 'Dockerfile' }}
@@ -162,14 +119,13 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/frankenphp-dev:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-frankenphp-dev
-          cache-to: type=gha, scope=${{ github.workflow }}-frankenphp-dev, mode=max
+          cache-from: type=gha,scope=frankenphp-${{ matrix.image.version }}
 
       - name: Build and push (frankenphp-cli-dev)
         uses: docker/build-push-action@v7
+        if: ${{ !cancelled() }}
         timeout-minutes: 120
         with:
-          builder: ${{ steps.buildx.outputs.name }}
           context: ./php
           target: frankenphp-cli-dev
           file: ./php/${{ matrix.image.file || 'Dockerfile' }}
@@ -177,14 +133,13 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/frankenphp-cli-dev:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-frankenphp-dev
-          cache-to: type=gha, scope=${{ github.workflow }}-frankenphp-dev, mode=max
+          cache-from: type=gha,scope=frankenphp-${{ matrix.image.version }}
 
       - name: Build and push (frankenphp-cron-dev)
         uses: docker/build-push-action@v7
+        if: ${{ !cancelled() }}
         timeout-minutes: 120
         with:
-          builder: ${{ steps.buildx.outputs.name }}
           context: ./php
           target: frankenphp-cron-dev
           file: ./php/${{ matrix.image.file || 'Dockerfile' }}
@@ -192,5 +147,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/frankenphp-cron-dev:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-frankenphp-dev
-          cache-to: type=gha, scope=${{ github.workflow }}-frankenphp-dev, mode=max)
+          cache-from: type=gha,scope=frankenphp-${{ matrix.image.version }}
+          # every cache-to replaces the scope's index: the last one must cover frankenphp-base and frankenphp-base-dev
+          cache-to: type=gha,scope=frankenphp-${{ matrix.image.version }},mode=max
