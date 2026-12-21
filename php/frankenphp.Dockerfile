@@ -5,6 +5,10 @@
 ARG FRANKENPHP_VERSION=1.14.2
 ARG PHP_VERSION=8.4
 
+# own stage on the bare base image: builds in parallel to frankenphp-base and stays cached when that changes
+FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION} AS xdebug
+RUN install-php-extensions xdebug && cp "$(php -r 'echo ini_get("extension_dir");')/xdebug.so" /xdebug.so
+
 FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION} AS frankenphp-base
 RUN <<EOF
     set -e
@@ -23,6 +27,7 @@ RUN <<EOF
         vim \
         webp \
         zip
+    rm -rf /var/cache/apt/archives /var/lib/apt/lists/*
 EOF
 
 RUN <<EOF
@@ -57,7 +62,7 @@ RUN <<EOF
         yaml \
         zip \
         zstd
-    apt-get autoremove
+    rm -rf /var/cache/apt/archives /var/lib/apt/lists/*
 EOF
 
 # Install dev certificates
@@ -77,7 +82,6 @@ RUN <<EOF
   chown -R www-data:www-data /config/caddy
   chown -R www-data:www-data /etc/frankenphp
   chown -R www-data:www-data /var/www
-  rm -rf /var/cache/apt/archives /var/lib/apt/lists/*
 EOF
 
 ENV PHP_VERSION=${PHP_VERSION} \
@@ -170,12 +174,12 @@ ENV PHP_XDEBUG_HOST=host.docker.internal \
 # enable debugging with PhpStorm
 ENV PHP_IDE_CONFIG="serverName=localhost"
 
-RUN <<EOF
+RUN --mount=type=bind,from=xdebug,source=/xdebug.so,target=/tmp/xdebug.so <<EOF
     set -e
     apt-get update
     apt-get upgrade -y
     apt-get install -y git
-    install-php-extensions xdebug
+    cp /tmp/xdebug.so "$(php -r 'echo ini_get("extension_dir");')/"
     rm -rf /var/cache/apt/archives /var/lib/apt/lists/*
 EOF
 
