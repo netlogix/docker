@@ -13,6 +13,7 @@ FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION} AS frankenphp-ba
 RUN <<EOF
     set -e
     apt-get update -y
+    apt-get upgrade -y
     apt-get -y install --no-install-suggests --no-install-recommends \
         ca-certificates \
         cron \
@@ -177,7 +178,6 @@ ENV PHP_IDE_CONFIG="serverName=localhost"
 RUN --mount=type=bind,from=xdebug,source=/xdebug.so,target=/tmp/xdebug.so <<EOF
     set -e
     apt-get update
-    apt-get upgrade -y
     apt-get install -y git
     cp /tmp/xdebug.so "$(php -r 'echo ini_get("extension_dir");')/"
     rm -rf /var/cache/apt/archives /var/lib/apt/lists/*
