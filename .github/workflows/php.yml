@@ -164,7 +164,9 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/php-fpm-dev:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=php-${{ matrix.image.version }}
+          cache-from: |
+            type=gha,scope=php-${{ matrix.image.version }}
+            type=gha,scope=php-dev-${{ matrix.image.version }}
 
       - name: Build and push (php-cli-dev)
         uses: docker/build-push-action@v7
@@ -178,7 +180,9 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/php-cli-dev:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=php-${{ matrix.image.version }}
+          cache-from: |
+            type=gha,scope=php-${{ matrix.image.version }}
+            type=gha,scope=php-dev-${{ matrix.image.version }}
 
       - name: Build and push (php-cron-dev)
         uses: docker/build-push-action@v7
@@ -192,6 +196,9 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/php-cron-dev:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=php-${{ matrix.image.version }}
-          # every cache-to replaces the scope's index: the last one must cover base and the dev stages
-          cache-to: type=gha,scope=php-${{ matrix.image.version }},mode=max
+          cache-from: |
+            type=gha,scope=php-${{ matrix.image.version }}
+            type=gha,scope=php-dev-${{ matrix.image.version }}
+          # dev scope of its own: every cache-to replaces its scope's index, so the prod export
+          # of the first step must not drop the dev stages
+          cache-to: type=gha,scope=php-dev-${{ matrix.image.version }},mode=max
