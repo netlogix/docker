@@ -11,8 +11,6 @@ RUN if [ "$ENABLED_MODULES" = "" ]; then \
         exit 1; \
     fi
 
-COPY ./ /modules/
-
 RUN apt-get update \
     && apt-get install -y --no-install-suggests --no-install-recommends \
                 patch make wget git devscripts debhelper dpkg-dev \
@@ -173,10 +171,16 @@ RUN --mount=type=bind,target=/tmp/packages/,source=/tmp/packages/,from=builder \
        done \
     && rm -rf /var/lib/apt/lists/
 
-RUN curl -L https://github.com/a8m/envsubst/releases/download/v1.4.2/envsubst-Linux-x86_64 -o /usr/local/bin/envsubst && chmod +x /usr/local/bin/envsubst
-
-COPY etc /etc/
-COPY docker-entrypoint.d /docker-entrypoint.d
+ARG TARGETARCH
+RUN if [ "$TARGETARCH" = "arm64" ]; then \
+        ARCH=arm64 SHA256=701b940247ab3b6f99d1de0b2199ec80828f90922d467b36f98ba8af4c998e48; \
+    else \
+        ARCH=x86_64 SHA256=a216fad03fb21a5459f57b3e8e02598679229d52e4b24d0c6ed0c46d90d5af3b; \
+    fi \
+    && curl -fL https://github.com/a8m/envsubst/releases/download/v1.4.2/envsubst-Linux-${ARCH} -o /usr/local/bin/envsubst \
+    && echo "${SHA256}  /usr/local/bin/envsubst" | sha256sum -c - \
+    && chmod +x /usr/local/bin/envsubst \
+    && echo ok | envsubst
 
 RUN apt-get update && apt-get install -y \
       libcurl4-gnutls-dev \
@@ -190,6 +194,10 @@ COPY --from=modsecurity-builder /usr/local/modsecurity/lib/ /usr/local/modsecuri
 COPY --from=modsecurity-builder /etc/nginx/modules/ngx_http_modsecurity_module.so /etc/nginx/modules/
 COPY --from=modsecurity-builder /etc/modsecurity.d/unicode.mapping /etc/modsecurity.d/unicode.mapping
 COPY --from=crs-downloader /etc/modsecurity.d/owasp-crs/ /etc/modsecurity.d/owasp-crs/
+
+# config last: a config change keeps the cached layers above
+COPY etc /etc/
+COPY docker-entrypoint.d /docker-entrypoint.d
 
 # Test nginx config
 RUN nginx -t
