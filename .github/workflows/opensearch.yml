@@ -78,5 +78,5 @@ jobs:
             ${{ env.imageRegistry }}:${{ steps.docker.outputs.minor_version }}
             ${{ env.imageRegistry }}:${{ steps.docker.outputs.major_version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-${{ matrix.image.target }}-${{ steps.docker.outputs.major_version }}
-          cache-to: type=gha, scope=${{ github.workflow }}-${{ matrix.image.target }}-${{ steps.docker.outputs.major_version }}, mode=max
+          cache-from: type=gha,scope=${{ matrix.image.target }}-${{ steps.docker.outputs.major_version }}
+          cache-to: type=gha,scope=${{ matrix.image.target }}-${{ steps.docker.outputs.major_version }},mode=max

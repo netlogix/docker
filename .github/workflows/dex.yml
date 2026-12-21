@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - dex/**
+      - .github/workflows/dex.yml
   pull_request:
     branches:
       - main
     paths:
       - dex/**
+      - .github/workflows/dex.yml
   workflow_dispatch:
     inputs: { }
 
@@ -70,5 +72,5 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/dex:${{ matrix.image.version }},ghcr.io/netlogix/docker/dex:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-dex
-          cache-to: type=gha, scope=${{ github.workflow }}-dex, mode=max
+          cache-from: type=gha,scope=dex-${{ matrix.image.version }}
+          cache-to: type=gha,scope=dex-${{ matrix.image.version }},mode=max

@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - deunhealth/**
+      - .github/workflows/deunhealth.yml
   pull_request:
     branches:
       - main
     paths:
       - deunhealth/**
+      - .github/workflows/deunhealth.yml
   workflow_dispatch:
     inputs: {}
 
@@ -53,6 +55,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/deunhealth:latest,ghcr.io/netlogix/docker/deunhealth:stable
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=deunhealth
+          cache-to: type=gha,scope=deunhealth,mode=max
 
