@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - chromium/**
+      - .github/workflows/chromium.yml
   pull_request:
     branches:
       - main
     paths:
       - chromium/**
+      - .github/workflows/chromium.yml
   workflow_dispatch:
     inputs: {}
 
@@ -53,6 +55,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/chromium:latest,ghcr.io/netlogix/docker/chromium:stable
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=chromium
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=chromium,mode=max' || '' }}
 

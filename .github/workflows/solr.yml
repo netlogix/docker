@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - solr/**
+      - .github/workflows/solr.yml
   pull_request:
     branches:
       - main
     paths:
       - solr/**
+      - .github/workflows/solr.yml
   workflow_dispatch:
     inputs: {}
 
@@ -65,6 +67,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/solr:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-solr
-          cache-to: type=gha, scope=${{ github.workflow }}-solr, mode=max
+          cache-from: type=gha,scope=solr-${{ matrix.image.file }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=solr-{0},mode=max', matrix.image.file) || '' }}
 

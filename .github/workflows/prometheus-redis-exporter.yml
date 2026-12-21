@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - prometheus-redis-exporter/**
+      - .github/workflows/prometheus-redis-exporter.yml
   pull_request:
     branches:
       - main
     paths:
       - prometheus-redis-exporter/**
+      - .github/workflows/prometheus-redis-exporter.yml
   workflow_dispatch:
     inputs: {}
 
@@ -57,6 +59,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/prometheus-redis-exporter:latest,ghcr.io/netlogix/docker/prometheus-redis-exporter:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=prometheus-redis-exporter
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=prometheus-redis-exporter,mode=max' || '' }}
 

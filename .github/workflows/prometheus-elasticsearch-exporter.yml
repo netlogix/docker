@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - prometheus-elasticsearch-exporter/**
+      - .github/workflows/prometheus-elasticsearch-exporter.yml
   pull_request:
     branches:
       - main
     paths:
       - prometheus-elasticsearch-exporter/**
+      - .github/workflows/prometheus-elasticsearch-exporter.yml
   workflow_dispatch:
     inputs: {}
 
@@ -58,6 +60,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/prometheus-elasticsearch-exporter:latest,ghcr.io/netlogix/docker/prometheus-elasticsearch-exporter:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=prometheus-elasticsearch-exporter
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=prometheus-elasticsearch-exporter,mode=max' || '' }}
 

@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - telegraf/**
+      - .github/workflows/telegraf.yml
   pull_request:
     branches:
       - main
     paths:
       - telegraf/**
+      - .github/workflows/telegraf.yml
   workflow_dispatch:
     inputs: {}
 
@@ -57,6 +59,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/telegraf:latest,ghcr.io/netlogix/docker/telegraf:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=telegraf
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=telegraf,mode=max' || '' }}
 

@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - mariadb/**
+      - .github/workflows/mariadb.yml
   pull_request:
     branches:
       - main
     paths:
       - mariadb/**
+      - .github/workflows/mariadb.yml
   workflow_dispatch:
     inputs: {}
 
@@ -67,6 +69,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/mariadb:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-mariadb
-          cache-to: type=gha, scope=${{ github.workflow }}-mariadb, mode=max
+          cache-from: type=gha,scope=mariadb-${{ matrix.image.version }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=mariadb-{0},mode=max', matrix.image.version) || '' }}
 
