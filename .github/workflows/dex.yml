@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - dex/**
+      - .github/workflows/dex.yml
   pull_request:
     branches:
       - main
     paths:
       - dex/**
+      - .github/workflows/dex.yml
   workflow_dispatch:
     inputs: { }
 

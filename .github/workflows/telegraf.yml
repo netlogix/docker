@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - telegraf/**
+      - .github/workflows/telegraf.yml
   pull_request:
     branches:
       - main
     paths:
       - telegraf/**
+      - .github/workflows/telegraf.yml
   workflow_dispatch:
     inputs: {}
 

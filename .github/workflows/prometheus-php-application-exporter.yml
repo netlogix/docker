@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - prometheus-php-application-exporter/**
+      - .github/workflows/prometheus-php-application-exporter.yml
   pull_request:
     branches:
       - main
     paths:
       - prometheus-php-application-exporter/**
+      - .github/workflows/prometheus-php-application-exporter.yml
   workflow_dispatch:
     inputs: {}
 

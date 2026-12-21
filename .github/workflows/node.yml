@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - node/**
+      - .github/workflows/node.yml
   pull_request:
     branches:
       - main
     paths:
       - node/**
+      - .github/workflows/node.yml
   workflow_dispatch:
     inputs: {}
 

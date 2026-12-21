@@ -12,11 +12,13 @@ on:
       - main
     paths:
       - oauth2-proxy/**
+      - .github/workflows/oauth2-proxy.yml
   pull_request:
     branches:
       - main
     paths:
       - oauth2-proxy/**
+      - .github/workflows/oauth2-proxy.yml
   workflow_dispatch:
     inputs: {}
 
