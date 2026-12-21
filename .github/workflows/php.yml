@@ -12,12 +12,18 @@ on:
       - main
     paths:
       - php/**
+      # frankenphp-only files are built by frankenphp.yml
+      - '!php/frankenphp.Dockerfile'
+      - '!php/config/caddy/**'
       - .github/workflows/php.yml
   pull_request:
     branches:
       - main
     paths:
       - php/**
+      # frankenphp-only files are built by frankenphp.yml
+      - '!php/frankenphp.Dockerfile'
+      - '!php/config/caddy/**'
       - .github/workflows/php.yml
   workflow_dispatch:
     inputs: {}
