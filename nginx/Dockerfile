@@ -171,7 +171,11 @@ RUN --mount=type=bind,target=/tmp/packages/,source=/tmp/packages/,from=builder \
        done \
     && rm -rf /var/lib/apt/lists/
 
-RUN curl -L https://github.com/a8m/envsubst/releases/download/v1.4.2/envsubst-Linux-x86_64 -o /usr/local/bin/envsubst && chmod +x /usr/local/bin/envsubst
+ARG TARGETARCH
+RUN ARCH=$([ "$TARGETARCH" = "arm64" ] && echo arm64 || echo x86_64) \
+    && curl -fL https://github.com/a8m/envsubst/releases/download/v1.4.2/envsubst-Linux-${ARCH} -o /usr/local/bin/envsubst \
+    && chmod +x /usr/local/bin/envsubst \
+    && echo ok | envsubst
 
 RUN apt-get update && apt-get install -y \
       libcurl4-gnutls-dev \
