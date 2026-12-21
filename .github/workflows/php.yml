@@ -28,6 +28,10 @@ on:
   workflow_dispatch:
     inputs: {}
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   build-docker-image:
     name: 'Build php-${{ matrix.image.version }} docker images'
