@@ -172,8 +172,13 @@ RUN --mount=type=bind,target=/tmp/packages/,source=/tmp/packages/,from=builder \
     && rm -rf /var/lib/apt/lists/
 
 ARG TARGETARCH
-RUN ARCH=$([ "$TARGETARCH" = "arm64" ] && echo arm64 || echo x86_64) \
+RUN if [ "$TARGETARCH" = "arm64" ]; then \
+        ARCH=arm64 SHA256=701b940247ab3b6f99d1de0b2199ec80828f90922d467b36f98ba8af4c998e48; \
+    else \
+        ARCH=x86_64 SHA256=a216fad03fb21a5459f57b3e8e02598679229d52e4b24d0c6ed0c46d90d5af3b; \
+    fi \
     && curl -fL https://github.com/a8m/envsubst/releases/download/v1.4.2/envsubst-Linux-${ARCH} -o /usr/local/bin/envsubst \
+    && echo "${SHA256}  /usr/local/bin/envsubst" | sha256sum -c - \
     && chmod +x /usr/local/bin/envsubst \
     && echo ok | envsubst
 
