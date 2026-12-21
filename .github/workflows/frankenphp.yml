@@ -15,11 +15,32 @@ on:
       - main
     paths:
       - php/**
+      # php-only files are built by php.yml
+      - '!php/Dockerfile'
+      - '!php/7.x.Dockerfile'
+      - '!php/8.x.Dockerfile'
+      - '!php/config/fpm*/**'
+      - '!php/config/bash/**'
+      - '!php/fpm/**'
+      - '!php/cli/**'
+      - '!php/cron/**'
+      - '!php/supervisor/**'
+      - .github/workflows/frankenphp.yml
   pull_request:
     branches:
       - main
     paths:
       - php/**
+      # php-only files are built by php.yml
+      - '!php/Dockerfile'
+      - '!php/7.x.Dockerfile'
+      - '!php/8.x.Dockerfile'
+      - '!php/config/fpm*/**'
+      - '!php/config/bash/**'
+      - '!php/fpm/**'
+      - '!php/cli/**'
+      - '!php/cron/**'
+      - '!php/supervisor/**'
       - .github/workflows/frankenphp.yml
   workflow_dispatch:
     inputs: {}
