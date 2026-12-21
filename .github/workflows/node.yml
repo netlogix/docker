@@ -75,6 +75,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/node:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-node
-          cache-to: type=gha, scope=${{ github.workflow }}-node, mode=max
+          cache-from: type=gha,scope=node-${{ matrix.image.version }}
+          cache-to: type=gha,scope=node-${{ matrix.image.version }},mode=max
 

@@ -79,6 +79,6 @@ jobs:
           build-args: |
             REDIS_VERSION=${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=redis-${{ matrix.image.name }}-${{ matrix.image.version }}
+          cache-to: type=gha,scope=redis-${{ matrix.image.name }}-${{ matrix.image.version }},mode=max
 

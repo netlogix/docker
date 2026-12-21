@@ -57,6 +57,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/rabbitmq:latest,ghcr.io/netlogix/docker/rabbitmq:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=rabbitmq
+          cache-to: type=gha,scope=rabbitmq,mode=max
 

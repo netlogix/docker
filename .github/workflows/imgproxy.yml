@@ -57,6 +57,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/imgproxy:latest,ghcr.io/netlogix/docker/imgproxy:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha, mode=max
+          cache-from: type=gha,scope=imgproxy
+          cache-to: type=gha,scope=imgproxy,mode=max
 

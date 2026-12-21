@@ -69,6 +69,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/netlogix/docker/postgres:${{ steps.docker.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha, scope=${{ github.workflow }}-postgres
-          cache-to: type=gha, scope=${{ github.workflow }}-postgres, mode=max
+          cache-from: type=gha,scope=postgres-${{ matrix.image.file }}
+          cache-to: type=gha,scope=postgres-${{ matrix.image.file }},mode=max
 
