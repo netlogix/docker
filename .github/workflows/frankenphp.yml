@@ -98,7 +98,7 @@ jobs:
           tags: ghcr.io/netlogix/docker/frankenphp:${{ matrix.image.version }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=frankenphp-${{ matrix.image.version }}
-          cache-to: type=gha,scope=frankenphp-${{ matrix.image.version }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=frankenphp-{0},mode=max', matrix.image.version) || '' }}
 
       - name: Build and push (frankenphp-cli)
         uses: docker/build-push-action@v7
@@ -177,4 +177,4 @@ jobs:
             type=gha,scope=frankenphp-dev-${{ matrix.image.version }}
           # dev scope of its own: every cache-to replaces its scope's index, so the prod export
           # of the first step must not drop the dev stages
-          cache-to: type=gha,scope=frankenphp-dev-${{ matrix.image.version }},mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=frankenphp-dev-{0},mode=max', matrix.image.version) || '' }}
