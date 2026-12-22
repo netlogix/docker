@@ -70,6 +70,14 @@ jobs:
           build-args: |
             PHP_VERSION=8.5
             UBUNTU_VERSION=26.04
+        - version: 8.3-upstream
+          file: upstream.Dockerfile
+          build-args: |
+            PHP_VERSION=8.3
+        - version: 8.5-upstream
+          file: upstream.Dockerfile
+          build-args: |
+            PHP_VERSION=8.5
 
     steps:
       - name: Checkout
@@ -189,6 +197,14 @@ jobs:
           build-args: |
             PHP_VERSION=8.5
             UBUNTU_VERSION=26.04
+        - version: 8.3-upstream
+          file: upstream.Dockerfile
+          build-args: |
+            PHP_VERSION=8.3
+        - version: 8.5-upstream
+          file: upstream.Dockerfile
+          build-args: |
+            PHP_VERSION=8.5
 
     steps:
       - name: Checkout
