@@ -1,4 +1,4 @@
-FROM telegraf:1.40 AS telegraf
+FROM telegraf:1.41 AS telegraf
 
 # Image defaults live in defaults.d; projects mount their own config into telegraf.d
 # (whole directory or single files) and can replace a default by mounting over its file.
